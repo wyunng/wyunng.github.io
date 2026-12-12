@@ -3,99 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Wyun Ng — AI, Deep Research, Technology and Innovation</title>
-  <meta name="description" content="Wyun Ng explores artificial intelligence, deep research, technology and innovation.">
+  <title>Wyun Ng</title>
+  <meta name="description" content="Wyun Ng">
   <meta name="color-scheme" content="light dark">
   <meta property="og:title" content="Wyun Ng">
-  <meta property="og:description" content="AI, Deep Research, Technology and Innovation">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://wyunng.github.io/">
   <link rel="canonical" href="https://wyunng.github.io/">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111627'/%3E%3Ctext x='32' y='42' text-anchor='middle' font-family='Georgia,serif' font-size='34' fill='white'%3EW%3C/text%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23f0eee6'/%3E%3Ccircle cx='32' cy='32' r='9' fill='%23d97757'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css">
-  <script>
-    (() => {
-      const saved = localStorage.getItem('theme');
-      if (saved === 'light' || saved === 'dark') {
-        document.documentElement.dataset.theme = saved;
-      }
-    })();
-  </script>
 </head>
 <body>
-  <a class="skip-link" href="#main">Skip to content</a>
-
-  <header class="site-header">
-    <a class="wordmark" href="./" aria-label="Wyun Ng home">Wyun Ng</a>
-    <nav aria-label="Primary">
-      <a href="#focus">Focus</a>
-      <a href="#research">Research</a>
-      <a href="https://github.com/wyunng" rel="me noopener" target="_blank">GitHub</a>
-      <button class="theme-toggle" type="button" aria-label="Toggle colour theme" aria-pressed="false">
-        <span aria-hidden="true">◐</span>
-      </button>
-    </nav>
-  </header>
-
-  <main id="main">
-    <section class="hero" aria-labelledby="page-title">
-      <p class="eyebrow">AI · Deep Research · Technology · Innovation</p>
-      <h1 id="page-title">Wyun Ng</h1>
-      <p class="lede">
-        Exploring how artificial intelligence can deepen research,
-        sharpen judgement and create useful new possibilities.
-      </p>
-      <div class="hero-actions">
-        <a class="button primary" href="#research">Research projects</a>
-        <a class="button" href="https://github.com/wyunng" rel="me noopener" target="_blank">GitHub profile</a>
-      </div>
-    </section>
-
-    <section id="focus" class="section" aria-labelledby="focus-title">
-      <div class="section-heading">
-        <p class="section-number">01</p>
-        <h2 id="focus-title">Focus</h2>
-      </div>
-      <div class="focus-grid">
-        <article>
-          <h3>Artificial intelligence</h3>
-          <p>Understanding emerging AI systems, their capabilities, limits and practical uses.</p>
-        </article>
-        <article>
-          <h3>Deep research</h3>
-          <p>Asking better questions, examining evidence carefully and synthesising complex information.</p>
-        </article>
-        <article>
-          <h3>Technology &amp; innovation</h3>
-          <p>Following new tools and ideas, and exploring how they can be applied thoughtfully.</p>
-        </article>
-      </div>
-    </section>
-
-    <section id="research" class="section" aria-labelledby="research-title">
-      <div class="section-heading">
-        <p class="section-number">02</p>
-        <h2 id="research-title">Research projects</h2>
-      </div>
-
-      <details class="project-panel" open>
-        <summary>
-          <span>Selected projects</span>
-          <span class="summary-note">Expandable</span>
-        </summary>
-        <div class="project-empty">
-          <p>Selected research projects will be published here.</p>
-          <p class="muted">Future entries can include a short summary, key findings, methods and links to supporting work.</p>
-        </div>
-      </details>
-    </section>
+  <main class="stage" aria-label="Wyun Ng">
+    <canvas id="animation" aria-hidden="true"></canvas>
+    <h1 class="wordmark">Wyun Ng</h1>
   </main>
-
-  <footer>
-    <p>© <span id="year">2026</span> Wyun Ng</p>
-    <a href="https://github.com/wyunng" rel="me noopener" target="_blank">github.com/wyunng</a>
-  </footer>
-
   <script src="script.js" defer></script>
 </body>
 </html>
