@@ -4,14 +4,6 @@
   --ink: #191919;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --bg: #191817;
-    --ink: #f0eee6;
-  }
-}
-
 * { box-sizing: border-box; }
 
 html,

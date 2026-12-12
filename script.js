@@ -13,19 +13,12 @@
   let easedPointerX = 0.5;
   let easedPointerY = 0.5;
 
-  const palette = () => darkMode.matches
-    ? [
-        [217, 119, 87],
-        [232, 190, 160],
-        [151, 169, 145],
-        [240, 238, 230],
-      ]
-    : [
-        [194, 92, 62],
-        [217, 119, 87],
-        [112, 132, 108],
-        [25, 25, 25],
-      ];
+  const palette = () => [
+    [194, 92, 62],
+    [217, 119, 87],
+    [112, 132, 108],
+    [25, 25, 25],
+  ];
 
   const resize = () => {
     pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
