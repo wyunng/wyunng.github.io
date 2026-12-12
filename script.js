@@ -25,7 +25,7 @@
   let easedPointerX = 0.5;
   let easedPointerY = 0.5;
 
-  const modeCount = 4;
+  const modeCount = 8;
   const autoChangeMs = 12000;
   const transitionMs = 1400;
 
@@ -234,12 +234,182 @@
     }
   };
 
+
+  const flowParticles = Array.from({ length: 420 }, (_, index) => ({
+    x: seeded(index, 11),
+    y: seeded(index, 12),
+    speed: 0.00035 + seeded(index, 13) * 0.00075,
+    colour: colours[index % colours.length],
+    size: index % 13 === 0 ? 2.1 : 1.15,
+  }));
+
+  const drawFlowField = (time, opacity) => {
+    context.lineCap = 'round';
+    for (const particle of flowParticles) {
+      const angle = Math.sin(particle.x * 7.3 + time * 0.00022)
+        + Math.cos(particle.y * 6.1 - time * 0.00018)
+        + Math.sin((particle.x + particle.y) * 4.2 + time * 0.00013);
+      const previousX = particle.x * width;
+      const previousY = particle.y * height;
+      particle.x += Math.cos(angle * Math.PI) * particle.speed;
+      particle.y += Math.sin(angle * Math.PI) * particle.speed * 0.72;
+
+      if (particle.x < -0.03) particle.x = 1.03;
+      if (particle.x > 1.03) particle.x = -0.03;
+      if (particle.y < -0.03) particle.y = 1.03;
+      if (particle.y > 1.03) particle.y = -0.03;
+
+      const x = particle.x * width;
+      const y = particle.y * height;
+      if (Math.abs(x - previousX) < width * 0.2 && Math.abs(y - previousY) < height * 0.2) {
+        context.beginPath();
+        context.moveTo(previousX, previousY);
+        context.lineTo(x, y);
+        context.strokeStyle = rgba(particle.colour, 0.42 * opacity);
+        context.lineWidth = particle.size;
+        context.stroke();
+      }
+      context.beginPath();
+      context.arc(x, y, particle.size * 0.72, 0, Math.PI * 2);
+      context.fillStyle = rgba(particle.colour, 0.58 * opacity);
+      context.fill();
+    }
+  };
+
+  const drawAurora = (time, opacity) => {
+    const blobs = [
+      { colour: [217, 119, 87], x: 0.30, y: 0.34, radius: 0.46, speed: 0.00021 },
+      { colour: [151, 169, 145], x: 0.68, y: 0.30, radius: 0.42, speed: 0.00017 },
+      { colour: [232, 190, 160], x: 0.52, y: 0.62, radius: 0.52, speed: 0.00013 },
+      { colour: [141, 162, 190], x: 0.78, y: 0.68, radius: 0.36, speed: 0.00019 },
+      { colour: [194, 92, 62], x: 0.20, y: 0.72, radius: 0.34, speed: 0.00015 },
+    ];
+    const scale = Math.max(width, height);
+
+    for (let index = 0; index < blobs.length; index += 1) {
+      const blob = blobs[index];
+      const x = width * (blob.x + Math.sin(time * blob.speed + index * 1.7) * 0.10
+        + (easedPointerX - 0.5) * 0.04);
+      const y = height * (blob.y + Math.cos(time * blob.speed * 0.82 + index) * 0.09);
+      const radius = scale * blob.radius * (1 + Math.sin(time * 0.00028 + index) * 0.08);
+      const gradient = context.createRadialGradient(x, y, 0, x, y, radius);
+      gradient.addColorStop(0, rgba(blob.colour, 0.34 * opacity));
+      gradient.addColorStop(0.55, rgba(blob.colour, 0.16 * opacity));
+      gradient.addColorStop(1, rgba(blob.colour, 0));
+      context.fillStyle = gradient;
+      context.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+    }
+
+    for (let band = 0; band < 7; band += 1) {
+      context.beginPath();
+      for (let step = 0; step <= 160; step += 1) {
+        const progress = step / 160;
+        const x = progress * width;
+        const y = height * (0.24 + band * 0.075)
+          + Math.sin(progress * Math.PI * 3 + time * 0.00045 + band) * height * 0.045
+          + Math.cos(progress * Math.PI * 7 - time * 0.00028 + band * 0.6) * height * 0.018;
+        if (step === 0) context.moveTo(x, y);
+        else context.lineTo(x, y);
+      }
+      context.strokeStyle = rgba(colours[band % colours.length], 0.20 * opacity);
+      context.lineWidth = 1.2;
+      context.stroke();
+    }
+  };
+
+  const drawKaleidoscope = (time, opacity) => {
+    const { x: centreX, y: centreY, scale } = centre();
+    const segments = 12;
+
+    context.save();
+    context.translate(centreX, centreY);
+    context.rotate(time * 0.00006);
+
+    for (let segment = 0; segment < segments; segment += 1) {
+      context.save();
+      context.rotate((segment / segments) * Math.PI * 2);
+      if (segment % 2) context.scale(1, -1);
+
+      for (let ring = 1; ring <= 7; ring += 1) {
+        const radius = scale * ring * 0.052;
+        const wobble = Math.sin(time * 0.0007 + ring * 0.8 + segment) * scale * 0.008;
+        context.beginPath();
+        context.arc(radius * 0.72, 0, radius * 0.42 + wobble,
+          -Math.PI * 0.42, Math.PI * 0.42);
+        context.strokeStyle = rgba(colours[(ring + segment) % colours.length],
+          0.30 * opacity);
+        context.lineWidth = ring % 3 === 0 ? 1.7 : 1;
+        context.stroke();
+      }
+
+      context.beginPath();
+      context.moveTo(scale * 0.05, 0);
+      context.bezierCurveTo(scale * 0.20, -scale * 0.10,
+        scale * 0.30, scale * 0.08, scale * 0.44, 0);
+      context.strokeStyle = rgba(colours[segment % colours.length], 0.36 * opacity);
+      context.lineWidth = 1.2;
+      context.stroke();
+      context.restore();
+    }
+
+    context.beginPath();
+    context.arc(0, 0, scale * 0.035 + Math.sin(time * 0.001) * 3, 0, Math.PI * 2);
+    context.fillStyle = rgba(colours[1], 0.80 * opacity);
+    context.fill();
+    context.restore();
+  };
+
+  const drawGalaxy = (time, opacity) => {
+    const { x: centreX, y: centreY, scale } = centre();
+    const glow = context.createRadialGradient(centreX, centreY, 0,
+      centreX, centreY, scale * 0.42);
+    glow.addColorStop(0, rgba(colours[1], 0.28 * opacity));
+    glow.addColorStop(0.45, rgba(colours[4], 0.12 * opacity));
+    glow.addColorStop(1, rgba(colours[1], 0));
+    context.fillStyle = glow;
+    context.fillRect(centreX - scale * 0.42, centreY - scale * 0.42,
+      scale * 0.84, scale * 0.84);
+
+    const particles = width < 640 ? 520 : 820;
+    for (let index = 0; index < particles; index += 1) {
+      const arm = index % 3;
+      const distance = Math.pow(seeded(index, 21), 0.68);
+      const angle = arm * (Math.PI * 2 / 3)
+        + distance * 5.4
+        + time * (0.00016 + (1 - distance) * 0.00022)
+        + seeded(index, 22) * 0.34;
+      const radius = scale * (0.035 + distance * 0.43);
+      const x = centreX + Math.cos(angle) * radius;
+      const y = centreY + Math.sin(angle) * radius * 0.58
+        + Math.sin(time * 0.0005 + index) * 2;
+      const size = (index % 17 === 0 ? 2.5 : 1.15) * (1.25 - distance * 0.55);
+      context.beginPath();
+      context.arc(x, y, size, 0, Math.PI * 2);
+      context.fillStyle = rgba(colours[index % colours.length],
+        (0.30 + (1 - distance) * 0.58) * opacity);
+      context.fill();
+    }
+
+    for (let ring = 1; ring <= 4; ring += 1) {
+      context.beginPath();
+      context.ellipse(centreX, centreY, scale * ring * 0.105,
+        scale * ring * 0.061, -0.08, 0, Math.PI * 2);
+      context.strokeStyle = rgba(colours[ring % colours.length], 0.16 * opacity);
+      context.lineWidth = 1;
+      context.stroke();
+    }
+  };
+
   const drawMode = (selectedMode, time, opacity) => {
     if (opacity <= 0) return;
     if (selectedMode === 0) drawRibbons(time, opacity);
     else if (selectedMode === 1) drawConstellation(time, opacity);
     else if (selectedMode === 2) drawContours(time, opacity);
-    else drawBloom(time, opacity);
+    else if (selectedMode === 3) drawBloom(time, opacity);
+    else if (selectedMode === 4) drawFlowField(time, opacity);
+    else if (selectedMode === 5) drawAurora(time, opacity);
+    else if (selectedMode === 6) drawKaleidoscope(time, opacity);
+    else drawGalaxy(time, opacity);
   };
 
   const syncDots = () => {
