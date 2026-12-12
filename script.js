@@ -4,13 +4,43 @@
   const dots = [...document.querySelectorAll('.mode-dot')];
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  const colours = [
+  const lightColours = [
     [194, 92, 62],
     [217, 119, 87],
     [112, 132, 108],
     [25, 25, 25],
     [169, 145, 111],
   ];
+  const darkColours = [
+    [232, 140, 108],
+    [240, 178, 143],
+    [166, 190, 158],
+    [240, 238, 230],
+    [205, 184, 145],
+  ];
+  let colours = document.documentElement.dataset.theme === 'dark'
+    ? darkColours
+    : lightColours;
+  const themeToggle = document.querySelector('.theme-toggle');
+
+  const syncThemeToggle = () => {
+    const isDark = document.documentElement.dataset.theme === 'dark';
+    colours = isDark ? darkColours : lightColours;
+    if (themeToggle) {
+      themeToggle.setAttribute('aria-pressed', String(isDark));
+      themeToggle.setAttribute('aria-label',
+        isDark ? 'Switch to light mode' : 'Switch to dark mode');
+    }
+  };
+
+  themeToggle?.addEventListener('click', (event) => {
+    event.stopPropagation();
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    localStorage.setItem('theme', next);
+    syncThemeToggle();
+    if (reducedMotion.matches) draw(performance.now());
+  });
 
   let width = 0;
   let height = 0;
@@ -25,7 +55,7 @@
   let easedPointerX = 0.5;
   let easedPointerY = 0.5;
 
-  const modeCount = 8;
+  const modeCount = 12;
   const autoChangeMs = 12000;
   const transitionMs = 1400;
 
@@ -239,7 +269,7 @@
     x: seeded(index, 11),
     y: seeded(index, 12),
     speed: 0.00035 + seeded(index, 13) * 0.00075,
-    colour: colours[index % colours.length],
+    colourIndex: index,
     size: index % 13 === 0 ? 2.1 : 1.15,
   }));
 
@@ -265,13 +295,13 @@
         context.beginPath();
         context.moveTo(previousX, previousY);
         context.lineTo(x, y);
-        context.strokeStyle = rgba(particle.colour, 0.42 * opacity);
+        context.strokeStyle = rgba(colours[particle.colourIndex % colours.length], 0.42 * opacity);
         context.lineWidth = particle.size;
         context.stroke();
       }
       context.beginPath();
       context.arc(x, y, particle.size * 0.72, 0, Math.PI * 2);
-      context.fillStyle = rgba(particle.colour, 0.58 * opacity);
+      context.fillStyle = rgba(colours[particle.colourIndex % colours.length], 0.58 * opacity);
       context.fill();
     }
   };
@@ -400,6 +430,185 @@
     }
   };
 
+
+  const drawMetaballs = (time, opacity) => {
+    const { x: centreX, y: centreY, scale } = centre();
+    const balls = Array.from({ length: 7 }, (_, index) => {
+      const angle = time * (0.00016 + index * 0.000018) + index * 2.39996;
+      const orbit = scale * (0.10 + (index % 3) * 0.075);
+      return {
+        x: centreX + Math.cos(angle) * orbit * 1.35,
+        y: centreY + Math.sin(angle * 1.23) * orbit * 0.82,
+        radius: scale * (0.075 + (index % 4) * 0.018),
+        colour: colours[index % colours.length],
+      };
+    });
+
+    for (const ball of balls) {
+      const gradient = context.createRadialGradient(ball.x, ball.y, 0,
+        ball.x, ball.y, ball.radius * 2.5);
+      gradient.addColorStop(0, rgba(ball.colour, 0.30 * opacity));
+      gradient.addColorStop(0.55, rgba(ball.colour, 0.13 * opacity));
+      gradient.addColorStop(1, rgba(ball.colour, 0));
+      context.fillStyle = gradient;
+      context.fillRect(ball.x - ball.radius * 2.5, ball.y - ball.radius * 2.5,
+        ball.radius * 5, ball.radius * 5);
+    }
+
+    const step = width < 640 ? 13 : 11;
+    for (let x = step / 2; x < width; x += step) {
+      for (let y = step / 2; y < height * 0.92; y += step) {
+        let field = 0;
+        let nearest = balls[0];
+        let nearestDistance = Infinity;
+        for (const ball of balls) {
+          const distance = Math.hypot(x - ball.x, y - ball.y);
+          field += (ball.radius * ball.radius) / Math.max(distance * distance, 1);
+          if (distance < nearestDistance) {
+            nearestDistance = distance;
+            nearest = ball;
+          }
+        }
+        const contour = Math.abs(field - 0.72);
+        if (contour < 0.16) {
+          const strength = 1 - contour / 0.16;
+          context.beginPath();
+          context.arc(x, y, 0.8 + strength * 1.9, 0, Math.PI * 2);
+          context.fillStyle = rgba(nearest.colour, (0.18 + strength * 0.62) * opacity);
+          context.fill();
+        }
+      }
+    }
+  };
+
+  const drawVoronoi = (time, opacity) => {
+    const seeds = Array.from({ length: 20 }, (_, index) => ({
+      x: width * (0.08 + seeded(index, 31) * 0.84
+        + Math.sin(time * 0.00022 + index * 1.9) * 0.035),
+      y: height * (0.08 + seeded(index, 32) * 0.76
+        + Math.cos(time * 0.00019 + index * 2.4) * 0.035),
+      colour: colours[index % colours.length],
+    }));
+    const cell = width < 640 ? 16 : 14;
+
+    for (let x = 0; x < width; x += cell) {
+      for (let y = 0; y < height * 0.94; y += cell) {
+        let nearest = seeds[0];
+        let nearestDistance = Infinity;
+        let secondDistance = Infinity;
+        for (const seed of seeds) {
+          const distance = Math.hypot(x + cell / 2 - seed.x, y + cell / 2 - seed.y);
+          if (distance < nearestDistance) {
+            secondDistance = nearestDistance;
+            nearestDistance = distance;
+            nearest = seed;
+          } else if (distance < secondDistance) {
+            secondDistance = distance;
+          }
+        }
+        const edge = Math.max(0, 1 - (secondDistance - nearestDistance) / 18);
+        context.fillStyle = rgba(nearest.colour, (0.045 + edge * 0.30) * opacity);
+        context.fillRect(x, y, cell - 1, cell - 1);
+        if (edge > 0.72) {
+          context.beginPath();
+          context.arc(x + cell / 2, y + cell / 2, 1.15, 0, Math.PI * 2);
+          context.fillStyle = rgba(nearest.colour, 0.58 * opacity);
+          context.fill();
+        }
+      }
+    }
+
+    for (const seed of seeds) {
+      context.beginPath();
+      context.arc(seed.x, seed.y, 2.6, 0, Math.PI * 2);
+      context.fillStyle = rgba(seed.colour, 0.82 * opacity);
+      context.fill();
+    }
+  };
+
+  const drawHelix = (time, opacity) => {
+    const { x: centreX, y: centreY, scale } = centre();
+    const turns = 3.2;
+    const points = 150;
+    const strandPoints = [[], []];
+
+    for (let strand = 0; strand < 2; strand += 1) {
+      for (let index = 0; index <= points; index += 1) {
+        const progress = index / points;
+        const angle = progress * Math.PI * 2 * turns
+          + time * 0.00075 + strand * Math.PI;
+        const depth = Math.sin(angle);
+        const x = centreX + (progress - 0.5) * Math.min(width * 0.82, scale * 1.55);
+        const y = centreY + Math.cos(angle) * scale * 0.20;
+        strandPoints[strand].push({ x, y, depth });
+      }
+    }
+
+    for (let index = 0; index <= points; index += 5) {
+      const first = strandPoints[0][index];
+      const second = strandPoints[1][index];
+      context.beginPath();
+      context.moveTo(first.x, first.y);
+      context.lineTo(second.x, second.y);
+      context.strokeStyle = rgba(colours[index % colours.length], 0.20 * opacity);
+      context.lineWidth = 1;
+      context.stroke();
+    }
+
+    strandPoints.forEach((strand, strandIndex) => {
+      context.beginPath();
+      strand.forEach((point, index) => {
+        if (index === 0) context.moveTo(point.x, point.y);
+        else context.lineTo(point.x, point.y);
+      });
+      context.strokeStyle = rgba(colours[strandIndex === 0 ? 1 : 2], 0.62 * opacity);
+      context.lineWidth = 2;
+      context.stroke();
+
+      strand.forEach((point, index) => {
+        if (index % 3 !== 0) return;
+        const radius = 1.4 + (point.depth + 1) * 1.15;
+        context.beginPath();
+        context.arc(point.x, point.y, radius, 0, Math.PI * 2);
+        context.fillStyle = rgba(colours[(index + strandIndex) % colours.length],
+          (0.38 + (point.depth + 1) * 0.26) * opacity);
+        context.fill();
+      });
+    });
+  };
+
+  const drawChladni = (time, opacity) => {
+    const { x: centreX, y: centreY, scale } = centre();
+    const step = width < 640 ? 15 : 13;
+    const extent = scale * 0.46;
+
+    for (let x = centreX - extent; x <= centreX + extent; x += step) {
+      for (let y = centreY - extent; y <= centreY + extent; y += step) {
+        const nx = (x - centreX) / extent;
+        const ny = (y - centreY) / extent;
+        const radius = Math.hypot(nx, ny);
+        if (radius > 1) continue;
+        const value = Math.sin(nx * 7.2 + time * 0.00042)
+          * Math.cos(ny * 6.4 - time * 0.00034)
+          + Math.sin((nx + ny) * 5.1 + time * 0.00026)
+          + Math.cos(radius * 11 - time * 0.00055);
+        const intensity = Math.max(0, 1 - Math.abs(value) * 1.45);
+        if (intensity < 0.08) continue;
+        const colour = colours[Math.abs(Math.round(value * 3)) % colours.length];
+        context.beginPath();
+        context.arc(x, y, 0.8 + intensity * 2.6, 0, Math.PI * 2);
+        context.fillStyle = rgba(colour, (0.14 + intensity * 0.68) * opacity);
+        context.fill();
+      }
+    }
+
+    context.beginPath();
+    context.arc(centreX, centreY, extent, 0, Math.PI * 2);
+    context.strokeStyle = rgba(colours[3], 0.18 * opacity);
+    context.lineWidth = 1;
+    context.stroke();
+  };
+
   const drawMode = (selectedMode, time, opacity) => {
     if (opacity <= 0) return;
     if (selectedMode === 0) drawRibbons(time, opacity);
@@ -409,7 +618,11 @@
     else if (selectedMode === 4) drawFlowField(time, opacity);
     else if (selectedMode === 5) drawAurora(time, opacity);
     else if (selectedMode === 6) drawKaleidoscope(time, opacity);
-    else drawGalaxy(time, opacity);
+    else if (selectedMode === 7) drawGalaxy(time, opacity);
+    else if (selectedMode === 8) drawMetaballs(time, opacity);
+    else if (selectedMode === 9) drawVoronoi(time, opacity);
+    else if (selectedMode === 10) drawHelix(time, opacity);
+    else drawChladni(time, opacity);
   };
 
   const syncDots = () => {
@@ -481,6 +694,7 @@
   }, { passive: true });
   reducedMotion.addEventListener?.('change', start);
 
+  syncThemeToggle();
   syncDots();
   start();
 })();
