@@ -53,3 +53,36 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .wordmark { opacity: 1; }
 }
+
+.mode-dots {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(4.2rem, 10vh, 6.5rem);
+  display: flex;
+  gap: 0.65rem;
+  transform: translateX(-50%);
+}
+
+.mode-dot {
+  width: 0.52rem;
+  height: 0.52rem;
+  padding: 0;
+  border: 1px solid rgb(25 25 25 / 0.42);
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+  opacity: 0.55;
+  transition: opacity 180ms ease, background 180ms ease, transform 180ms ease;
+}
+
+.mode-dot:hover,
+.mode-dot:focus-visible {
+  opacity: 1;
+  transform: scale(1.25);
+}
+
+.mode-dot.is-active {
+  background: #d97757;
+  border-color: #d97757;
+  opacity: 1;
+}
